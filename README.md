@@ -11,8 +11,39 @@ launch power. The launch follows a curved guide into the playfield, after
 which gravity and collisions take over. Bumper hits increase the score, and
 draining the ball between the flippers uses one of three balls.
 
-Online connectivity is intentionally out of scope for the first MVP. The team
-can revisit networking after the local game is stable and distributable.
+The game has five fixed table layouts built around different active rail
+routes. Table 1 uses a rising central fork, table 2 uses staggered diagonals
+for alternating shots, table 3 uses offset shelves for broad cross-table
+routes, and table 4 enters from the left, climbs around the upper playfield,
+crosses the top, and exits at the upper-right before sending the ball downward
+into a bumper. All five tables now have 24 small placement slots spread around
+their playable areas. A fresh run supplies two circular bumper parts and one
+line-rail part. The player arranges the run loadout once before the first table;
+the same logical build is mapped to compatible slots on every table. Slots
+retain a safety margin from the table walls and launcher divider. The HUD shows
+both the current table and the overall progression.
+
+Progression advances from 1 to 2 to 3 to 4 to 5 and then selects tables 1, 2,
+3, 4, and 5 again. The score target continues increasing across the loop (350,
+700, 1050, 1400, and so on), while the current-level score resets to zero when
+a new table is loaded. The total score remains accumulated. Resetting with `R`
+starts a new game at progression 1, table 1.
+
+## Planned online modes (not implemented)
+
+Online connectivity is out of scope for the first MVP. Once the local game is
+stable and distributable, the planned online direction is:
+
+- **Daily challenge:** A shared daily seed selects a defined set and order of
+  tables from the growing table pool. Players use the same challenge setup and
+  compete on a leaderboard to maximize their total score.
+- **Head-to-head race:** Players race separately through the same seeded table
+  sequence and per-table score requirements. A player's table ends and advances
+  automatically when they reach its score requirement, so neither player has
+  to wait for the other. The race is about completing the sequence fastest.
+
+The daily challenge is score-focused; head-to-head play is time-focused. These
+modes are plans, not features currently available in the prototype.
 
 ## MVP acceptance checklist
 
@@ -29,9 +60,10 @@ developer assistance:
 - Reach game over and reset the game.
 - Understand the controls from the game documentation.
 
-Features such as additional tables, power-ups, progression, game modes,
-multiplayer, and advanced visual effects are deferred until this checklist is
-reliable.
+Features such as additional tables, game modes, multiplayer, and advanced
+visual effects are deferred until this checklist is reliable. The current
+prototype includes scoring progression, five hand-designed table layouts,
+and a point power-up.
 
 Gameplay sound effects are generated at runtime, so no separate audio files are
 required. If the operating system has no available audio line, the game
@@ -119,7 +151,55 @@ Each package must be built on its target operating system because LWJGL includes
 - `X`: nudge the table right
 - `R`: reset the game and return the ball to the launcher
 - `M`: return to the main menu after game over
+- `N`: development shortcut to qualify for the next level
 - `Escape`: close the game window
+
+The flippers, launcher, nudge controls, scoring, sound feedback, ball count,
+and game-over behavior are shared across all five tables.
+
+## Board customization
+
+At the start of a new run, play is paused in a one-time loadout setup. Use
+`Up` / `Down` to select one of the 24 slots, `A` / `D` to choose between the
+circular bumper and line-rail part, `B` to place a part, and `X` to remove it.
+Parts are reusable: placement does not consume inventory, but the loadout
+cannot contain more parts of a type than the owned inventory. Press `Enter` to
+lock the loadout and start the run. Slot markers are small and visible only
+during editing; placed bumpers retain their normal size, and line parts become
+solid deflecting rails during play.
+
+Every five completed levels awards one additional circular bumper and one
+line-rail part, then opens the existing coin shop. Other level completions open
+only the shop. After leaving the shop at a five-level milestone, the next table
+shows the reward setup screen so both new parts can be arranged. Press `Enter`
+to lock the updated loadout for the rest of the run. The same logical build is
+mapped to compatible positions on each table, so the player is not asked to
+rebuild at ordinary transitions.
+Resetting with `R` clears run-earned parts and the loadout, restoring the two
+starting bumper parts and one line-rail part.
+
+## Between-level shop
+
+Completing a level opens a paused shop. The current-level score earns one coin
+per 100 points (remainder discarded), up to a 99-coin wallet. Coins and
+purchased perks persist across table changes; `R` starts a genuinely new game
+and clears them.
+
+- `Up` / `Down`: select an offer
+- `B`: buy the selected perk when affordable
+- `F`: refresh the three offers; the cost is 1, then 2, 4, 8, and so on
+- `Enter`: leave the shop and start the next table
+
+The shop offers Combo Multiplier (cap up to x5), Longer Combo Window (three
+upgrades), Bumper Bonus (three +15% upgrades), and Extra Ball (two purchases).
+Combo multiplier increases on consecutive bumper hits and resets when its
+timer expires. The current combo multiplier and coin balance are shown during
+gameplay and in the shop. The HUD also shows the number of consecutive bumper
+hits in the active combo. Buying an offer removes it from the current shop;
+refreshing or completing another level supplies new offers.
+
+The backboard displays up to five ball indicators, including balls purchased
+from the Extra Ball perk.
 
 ## Troubleshooting
 

@@ -1,5 +1,6 @@
 .gradle/
 build/
+/bin/
 
 # IntelliJ IDEA
 *.iml
@@ -12,3 +13,6 @@ build/
 
 # Visual Studio Code
 .vscode/
+
+# MacOS
+.DS_Store

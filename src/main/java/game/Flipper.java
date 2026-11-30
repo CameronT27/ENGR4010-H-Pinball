@@ -1,3 +1,5 @@
+package game;
+
 public final class Flipper {
     private final Vec2 pivot;
     private final float length;
