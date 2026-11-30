@@ -29,8 +29,21 @@ Progression advances from 1 to 2 to 3 to 4 to 5 and then selects tables 1, 2,
 a new table is loaded. The total score remains accumulated. Resetting with `R`
 starts a new game at progression 1, table 1.
 
-Online connectivity is intentionally out of scope for the first MVP. The team
-can revisit networking after the local game is stable and distributable.
+## Planned online modes (not implemented)
+
+Online connectivity is out of scope for the first MVP. Once the local game is
+stable and distributable, the planned online direction is:
+
+- **Daily challenge:** A shared daily seed selects a defined set and order of
+  tables from the growing table pool. Players use the same challenge setup and
+  compete on a leaderboard to maximize their total score.
+- **Head-to-head race:** Players race separately through the same seeded table
+  sequence and per-table score requirements. A player's table ends and advances
+  automatically when they reach its score requirement, so neither player has
+  to wait for the other. The race is about completing the sequence fastest.
+
+The daily challenge is score-focused; head-to-head play is time-focused. These
+modes are plans, not features currently available in the prototype.
 
 ## MVP acceptance checklist
 
