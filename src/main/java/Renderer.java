@@ -16,6 +16,10 @@ public class Renderer {
     private GameObject[] launcherObjects;
     private GameObject[] cabinetDetailObjects;
     private GameObject[] backboxObjects;
+    private GameObject[] scoreboardObjects;
+    private int displayedScore = Integer.MIN_VALUE;
+    private int displayedBalls = Integer.MIN_VALUE;
+    private String displayedStatus = "";
     private ShaderProgram shaderProgram;
     private Camera2D camera;
     private Matrix4f angledProjection;
@@ -162,6 +166,7 @@ public class Renderer {
         launcherObjects = createLauncherObjects();
         cabinetDetailObjects = createCabinetDetailObjects();
         backboxObjects = createBackboxObjects();
+        refreshScoreboard();
 
         game.Vec2 ballPosition = simulation.ball().position();
         float ballRadius = simulation.ball().radius();
@@ -209,6 +214,169 @@ public class Renderer {
         parts.add(rectangle(192, 1093, 2, 54, 0.045f, 0.11f, 0.20f));
 
         return parts.toArray(new GameObject[0]);
+    }
+
+    // Step 12: live, renderer-only scoreboard using compact pixel lettering.
+    // Geometry is rebuilt only when the displayed values change, not each frame.
+    // Readability-focused scoreboard layout inside the existing backbox glass.
+    // Text changes only when score, ball count or game status changes.
+    private void refreshScoreboard() {
+        int score = Math.max(0, simulation.score());
+        int balls = Math.max(0, simulation.ballsRemaining());
+        String status = simulation.gameOver()
+                ? "GAME OVER"
+                : simulation.ballInLauncher() ? "READY" : "PLAYING";
+
+        // Reuse the existing score geometry until something visible changes.
+        if (scoreboardObjects != null
+                && score == displayedScore
+                && balls == displayedBalls
+                && status.equals(displayedStatus)) {
+            return;
+        }
+
+        if (scoreboardObjects != null) {
+            for (GameObject object : scoreboardObjects) {
+                object.cleanup();
+            }
+        }
+
+        displayedScore = score;
+        displayedBalls = balls;
+        displayedStatus = status;
+
+        java.util.List<GameObject> parts = new java.util.ArrayList<>();
+
+        // Backbox display glass bounds: x 188..538, y 1090..1154.
+        // The 5x7 font extends upward from its supplied baseline.
+        final float displayLeft = 188.0f;
+        final float displayWidth = 350.0f;
+        final float displayRight = displayLeft + displayWidth;
+
+        // Row 1: game title and player indicator.
+        final float titleSize = 1.70f;
+        parts.add(pixelText("ONLINE PINBALL", 202.0f, 1139.0f, titleSize,
+                0.34f, 0.78f, 1.0f));
+        parts.add(pixelText("P1", 505.0f, 1139.0f, titleSize,
+                1.0f, 0.76f, 0.32f));
+
+        // Row 2: eight-digit score, centered with no competing SCORE label.
+        final float scoreSize = 3.25f;
+        String scoreText = String.format(java.util.Locale.ROOT,
+                "%08d", Math.min(score, 99999999));
+        float scoreX = displayLeft
+                + (displayWidth - pixelTextWidth(scoreText, scoreSize)) * 0.5f;
+        parts.add(pixelText(scoreText, scoreX, 1115.0f, scoreSize,
+                0.62f, 0.94f, 1.0f));
+
+        // Fine dividing line between the large score and the status bar.
+        parts.add(rectangle(202.0f, 1109.0f, 322.0f, 1.0f,
+                0.09f, 0.24f, 0.39f));
+
+        // Row 3: ball count at the left, unobstructed status at the right.
+        final float infoSize = 1.60f;
+        String ballText = String.format(java.util.Locale.ROOT,
+                "BALL %02d", Math.min(balls, 99));
+        parts.add(pixelText(ballText, 203.0f, 1095.0f, infoSize,
+                0.72f, 0.85f, 0.96f));
+
+        float statusSize = 1.60f;
+        float statusWidth = pixelTextWidth(status, statusSize);
+        float statusX = displayRight - 15.0f - statusWidth;
+        float statusRed = simulation.gameOver() ? 1.0f : 0.45f;
+        float statusGreen = simulation.gameOver() ? 0.35f
+                : (simulation.ballInLauncher() ? 0.88f : 0.92f);
+        float statusBlue = simulation.gameOver() ? 0.36f
+                : (simulation.ballInLauncher() ? 0.36f : 0.71f);
+        parts.add(pixelText(status, statusX, 1095.0f, statusSize,
+                statusRed, statusGreen, statusBlue));
+
+        scoreboardObjects = parts.toArray(new GameObject[0]);
+    }
+
+    private float pixelTextWidth(String value, float pixelSize) {
+        if (value == null || value.isEmpty()) {
+            return 0.0f;
+        }
+        return (value.length() * 6.0f - 1.0f) * pixelSize;
+    }
+
+    // Each character is a 5x7 bitmap, packed as seven 5-bit rows.
+    // All lit pixels for one text string share a single mesh and draw call.
+    private GameObject pixelText(String value, float x, float y, float pixelSize,
+                                 float red, float green, float blue) {
+        java.util.ArrayList<Float> values = new java.util.ArrayList<>();
+        float cursor = x;
+        for (int ci = 0; ci < value.length(); ci++) {
+            int[] glyph = glyph(value.charAt(ci));
+            for (int row = 0; row < 7; row++) {
+                for (int col = 0; col < 5; col++) {
+                    if ((glyph[row] & (1 << (4 - col))) != 0) {
+                        float px = cursor + col * pixelSize;
+                        float py = y + (6 - row) * pixelSize;
+                        appendQuad(values, px, py, pixelSize * 0.90f,
+                                pixelSize * 0.90f);
+                    }
+                }
+            }
+            cursor += pixelSize * 6.0f;
+        }
+        float[] vertices = new float[values.size()];
+        for (int i = 0; i < values.size(); i++) vertices[i] = values.get(i);
+        Mesh mesh = new Mesh(vertices);
+        Transform transform = new Transform();
+        transform.setPosition(0, 0);
+        transform.setScale(1, 1);
+        transform.setRotation(0);
+        return new GameObject(mesh, transform, red, green, blue, 1.0f);
+    }
+
+    private void appendQuad(java.util.List<Float> v, float x, float y,
+                            float w, float h) {
+        float[] quad = { x,y, x+w,y, x+w,y+h, x,y, x+w,y+h, x,y+h };
+        for (float f : quad) v.add(f);
+    }
+
+    private int[] glyph(char c) {
+        switch (Character.toUpperCase(c)) {
+            case '0': return new int[]{14,17,19,21,25,17,14};
+            case '1': return new int[]{4,12,4,4,4,4,14};
+            case '2': return new int[]{14,17,1,2,4,8,31};
+            case '3': return new int[]{30,1,1,14,1,1,30};
+            case '4': return new int[]{2,6,10,18,31,2,2};
+            case '5': return new int[]{31,16,30,1,1,17,14};
+            case '6': return new int[]{6,8,16,30,17,17,14};
+            case '7': return new int[]{31,1,2,4,8,8,8};
+            case '8': return new int[]{14,17,17,14,17,17,14};
+            case '9': return new int[]{14,17,17,15,1,2,12};
+            case 'A': return new int[]{14,17,17,31,17,17,17};
+            case 'B': return new int[]{30,17,17,30,17,17,30};
+            case 'C': return new int[]{15,16,16,16,16,16,15};
+            case 'D': return new int[]{30,17,17,17,17,17,30};
+            case 'E': return new int[]{31,16,16,30,16,16,31};
+            case 'F': return new int[]{31,16,16,30,16,16,16};
+            case 'G': return new int[]{15,16,16,23,17,17,15};
+            case 'H': return new int[]{17,17,17,31,17,17,17};
+            case 'I': return new int[]{14,4,4,4,4,4,14};
+            case 'J': return new int[]{7,2,2,2,18,18,12};
+            case 'K': return new int[]{17,18,20,24,20,18,17};
+            case 'L': return new int[]{16,16,16,16,16,16,31};
+            case 'M': return new int[]{17,27,21,21,17,17,17};
+            case 'N': return new int[]{17,25,21,19,17,17,17};
+            case 'O': return new int[]{14,17,17,17,17,17,14};
+            case 'P': return new int[]{30,17,17,30,16,16,16};
+            case 'Q': return new int[]{14,17,17,17,21,18,13};
+            case 'R': return new int[]{30,17,17,30,20,18,17};
+            case 'S': return new int[]{15,16,16,14,1,1,30};
+            case 'T': return new int[]{31,4,4,4,4,4,4};
+            case 'U': return new int[]{17,17,17,17,17,17,14};
+            case 'V': return new int[]{17,17,17,17,17,10,4};
+            case 'W': return new int[]{17,17,17,21,21,21,10};
+            case 'X': return new int[]{17,17,10,4,10,17,17};
+            case 'Y': return new int[]{17,17,10,4,4,4,4};
+            case 'Z': return new int[]{31,1,2,4,8,16,31};
+            default:  return new int[]{0,0,0,0,0,0,0};
+        }
     }
 
     // Cosmetic cabinet accents, drawn after the playfield and before the launcher.
@@ -710,6 +878,10 @@ public class Renderer {
         for (GameObject part : backboxObjects) {
             part.render(shaderProgram);
         }
+        refreshScoreboard();
+        for (GameObject part : scoreboardObjects) {
+            part.render(shaderProgram);
+        }
 
         shaderProgram.unbind();
     }
@@ -757,6 +929,12 @@ public class Renderer {
 
         if (backboxObjects != null) {
             for (GameObject part : backboxObjects) {
+                part.cleanup();
+            }
+        }
+
+        if (scoreboardObjects != null) {
+            for (GameObject part : scoreboardObjects) {
                 part.cleanup();
             }
         }
