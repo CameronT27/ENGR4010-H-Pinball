@@ -1,3 +1,5 @@
+package game;
+
 public final class InputState {
     private boolean leftFlipper;
     private boolean rightFlipper;

@@ -1,3 +1,5 @@
+package game;
+
 public final class Ball {
     private Vec2 position;
     private Vec2 previousPosition;
