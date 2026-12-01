@@ -364,7 +364,7 @@ public final class Main {
         float right = GameSimulation.WALL_RIGHT;
         float top = GameSimulation.WALL_TOP;
         float divider = GameSimulation.LANE_DIVIDER_X;
-        float centerX = GameSimulation.PLAYFIELD_CENTER_X;
+        // float centerX = GameSimulation.PLAYFIELD_CENTER_X;
 
         // Cabinet (wood frame) with a lighter inner lip.
         verticalGradient(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT, 0.10f, 0.04f, 0.02f, 0.32f, 0.12f, 0.05f);
@@ -737,70 +737,70 @@ public final class Main {
         glEnd();
     }
 
-    private static void drawBackboard() {
-        float left = GameSimulation.WALL_LEFT - 35.0f;
-        float right = GameSimulation.WALL_RIGHT + 35.0f;
-        float tableTop = GameSimulation.WALL_TOP;
-        float panelBottom = -8.0f;
-        float panelTop = 360.0f;
-        float panelTopLeft = left - 34.0f;
-        float panelTopRight = right + 34.0f;
-        float frontY = tableTop + 8.0f;
-        float backY = tableTop + 42.0f;
+    // private static void drawBackboard() {
+    //     float left = GameSimulation.WALL_LEFT - 35.0f;
+    //     float right = GameSimulation.WALL_RIGHT + 35.0f;
+    //     float tableTop = GameSimulation.WALL_TOP;
+    //     float panelBottom = -8.0f;
+    //     float panelTop = 360.0f;
+    //     float panelTopLeft = left - 34.0f;
+    //     float panelTopRight = right + 34.0f;
+    //     float frontY = tableTop + 8.0f;
+    //     float backY = tableTop + 42.0f;
 
-        color(0.35f, 0.12f, 0.04f, 1.0f);
-        glBegin(GL_QUADS);
-        // Front face of the upright cabinet.
-        glVertex3f(left, frontY, panelBottom);
-        glVertex3f(right, frontY, panelBottom);
-        glVertex3f(panelTopRight, frontY, panelTop);
-        glVertex3f(panelTopLeft, frontY, panelTop);
-        // Cabinet thickness.
-        glVertex3f(left, backY, panelBottom);
-        glVertex3f(left, frontY, panelBottom);
-        glVertex3f(panelTopLeft, frontY, panelTop);
-        glVertex3f(panelTopLeft, backY, panelTop);
-        glVertex3f(right, frontY, panelBottom);
-        glVertex3f(right, backY, panelBottom);
-        glVertex3f(panelTopRight, backY, panelTop);
-        glVertex3f(panelTopRight, frontY, panelTop);
-        glVertex3f(left, backY, panelBottom);
-        glVertex3f(right, backY, panelBottom);
-        glVertex3f(panelTopRight, backY, panelTop);
-        glVertex3f(panelTopLeft, backY, panelTop);
-        // Top and bottom caps.
-        glVertex3f(panelTopLeft, frontY, panelTop);
-        glVertex3f(panelTopRight, frontY, panelTop);
-        glVertex3f(panelTopRight, backY, panelTop);
-        glVertex3f(panelTopLeft, backY, panelTop);
-        glVertex3f(left, frontY, panelBottom);
-        glVertex3f(left, backY, panelBottom);
-        glVertex3f(right, backY, panelBottom);
-        glVertex3f(right, frontY, panelBottom);
-        glEnd();
+    //     color(0.35f, 0.12f, 0.04f, 1.0f);
+    //     glBegin(GL_QUADS);
+    //     // Front face of the upright cabinet.
+    //     glVertex3f(left, frontY, panelBottom);
+    //     glVertex3f(right, frontY, panelBottom);
+    //     glVertex3f(panelTopRight, frontY, panelTop);
+    //     glVertex3f(panelTopLeft, frontY, panelTop);
+    //     // Cabinet thickness.
+    //     glVertex3f(left, backY, panelBottom);
+    //     glVertex3f(left, frontY, panelBottom);
+    //     glVertex3f(panelTopLeft, frontY, panelTop);
+    //     glVertex3f(panelTopLeft, backY, panelTop);
+    //     glVertex3f(right, frontY, panelBottom);
+    //     glVertex3f(right, backY, panelBottom);
+    //     glVertex3f(panelTopRight, backY, panelTop);
+    //     glVertex3f(panelTopRight, frontY, panelTop);
+    //     glVertex3f(left, backY, panelBottom);
+    //     glVertex3f(right, backY, panelBottom);
+    //     glVertex3f(panelTopRight, backY, panelTop);
+    //     glVertex3f(panelTopLeft, backY, panelTop);
+    //     // Top and bottom caps.
+    //     glVertex3f(panelTopLeft, frontY, panelTop);
+    //     glVertex3f(panelTopRight, frontY, panelTop);
+    //     glVertex3f(panelTopRight, backY, panelTop);
+    //     glVertex3f(panelTopLeft, backY, panelTop);
+    //     glVertex3f(left, frontY, panelBottom);
+    //     glVertex3f(left, backY, panelBottom);
+    //     glVertex3f(right, backY, panelBottom);
+    //     glVertex3f(right, frontY, panelBottom);
+    //     glEnd();
 
-        color(0.18f, 0.055f, 0.018f, 1.0f);
-        glBegin(GL_QUADS);
-        // Supports separate the upright backbox from the playfield plane.
-        glVertex3f(left + 28.0f, tableTop, -8.0f);
-        glVertex3f(left + 48.0f, tableTop, -8.0f);
-        glVertex3f(left + 48.0f, tableTop + 42.0f, -8.0f);
-        glVertex3f(left + 28.0f, tableTop + 42.0f, -8.0f);
-        glVertex3f(right - 48.0f, tableTop, -8.0f);
-        glVertex3f(right - 28.0f, tableTop, -8.0f);
-        glVertex3f(right - 28.0f, tableTop + 42.0f, -8.0f);
-        glVertex3f(right - 48.0f, tableTop + 42.0f, -8.0f);
-        glEnd();
+    //     color(0.18f, 0.055f, 0.018f, 1.0f);
+    //     glBegin(GL_QUADS);
+    //     // Supports separate the upright backbox from the playfield plane.
+    //     glVertex3f(left + 28.0f, tableTop, -8.0f);
+    //     glVertex3f(left + 48.0f, tableTop, -8.0f);
+    //     glVertex3f(left + 48.0f, tableTop + 42.0f, -8.0f);
+    //     glVertex3f(left + 28.0f, tableTop + 42.0f, -8.0f);
+    //     glVertex3f(right - 48.0f, tableTop, -8.0f);
+    //     glVertex3f(right - 28.0f, tableTop, -8.0f);
+    //     glVertex3f(right - 28.0f, tableTop + 42.0f, -8.0f);
+    //     glVertex3f(right - 48.0f, tableTop + 42.0f, -8.0f);
+    //     glEnd();
 
-        color(0.10f, 0.34f, 0.38f, 1.0f);
-        glBegin(GL_QUADS);
-        // Display face inset into the front of the cabinet.
-        glVertex3f(left + 22.0f, frontY - 0.5f, panelBottom + 22.0f);
-        glVertex3f(right - 22.0f, frontY - 0.5f, panelBottom + 22.0f);
-        glVertex3f(panelTopRight - 22.0f, frontY - 0.5f, panelTop - 22.0f);
-        glVertex3f(panelTopLeft + 22.0f, frontY - 0.5f, panelTop - 22.0f);
-        glEnd();
-    }
+    //     color(0.10f, 0.34f, 0.38f, 1.0f);
+    //     glBegin(GL_QUADS);
+    //     // Display face inset into the front of the cabinet.
+    //     glVertex3f(left + 22.0f, frontY - 0.5f, panelBottom + 22.0f);
+    //     glVertex3f(right - 22.0f, frontY - 0.5f, panelBottom + 22.0f);
+    //     glVertex3f(panelTopRight - 22.0f, frontY - 0.5f, panelTop - 22.0f);
+    //     glVertex3f(panelTopLeft + 22.0f, frontY - 0.5f, panelTop - 22.0f);
+    //     glEnd();
+    // }
 
     private static void drawIntroScreen(GameSimulation simulation) {
         glDisable(GL_DEPTH_TEST);
