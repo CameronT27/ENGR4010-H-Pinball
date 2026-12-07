@@ -184,41 +184,65 @@ public final class Main {
                 if (!showingIntro && !showingLevelTransition && simulation.placementMode()) {
                     if (shopUpPressed && !placementUpWasPressed) {
                         simulation.movePlacementSelection(-1);
+                        audio.playClick();
                     }
                     if (shopDownPressed && !placementDownWasPressed) {
                         simulation.movePlacementSelection(1);
+                        audio.playClick();
                     }
                     if (shopBuyPressed && !placementPlaceWasPressed) {
-                        simulation.placeSelectedPart();
+                        if (simulation.placeSelectedPart()) {
+                            audio.playPurchase();
+                        } else {
+                            audio.playError();
+                        }
                     }
                     if (placementRemovePressed && !placementRemoveWasPressed) {
-                        simulation.removeSelectedPart();
+                        if (simulation.removeSelectedPart()) {
+                            audio.playClick();
+                        } else {
+                            audio.playError();
+                        }
                     }
                     if (placementPartLeftPressed && !placementPartLeftWasPressed) {
                         simulation.movePlacementPartType(-1);
+                        audio.playClick();
                     }
                     if (placementPartRightPressed && !placementPartRightWasPressed) {
                         simulation.movePlacementPartType(1);
+                        audio.playClick();
                     }
                     if (shopLeavePressed && !placementStartWasPressed) {
                         simulation.startPlacement();
+                        audio.playClick();
                     }
                 }
                 if (!showingIntro && simulation.shopOpen()) {
                     if (shopUpPressed && !shopUpWasPressed) {
                         simulation.moveShopSelection(-1);
+                        audio.playClick();
                     }
                     if (shopDownPressed && !shopDownWasPressed) {
                         simulation.moveShopSelection(1);
+                        audio.playClick();
                     }
                     if (shopBuyPressed && !shopBuyWasPressed) {
-                        simulation.buySelectedPerk();
+                        if (simulation.buySelectedPerk()) {
+                            audio.playPurchase();
+                        } else {
+                            audio.playError();
+                        }
                     }
                     if (shopRefreshPressed && !shopRefreshWasPressed) {
-                        simulation.refreshShop();
+                        if (simulation.refreshShop()) {
+                            audio.playPurchase();
+                        } else {
+                            audio.playError();
+                        }
                     }
                     if (shopLeavePressed && !shopLeaveWasPressed) {
                         simulation.leaveShop();
+                        audio.playClick();
                     }
                 }
                 shopUpWasPressed = shopUpPressed;
@@ -268,6 +292,7 @@ public final class Main {
                 } else {
                     glfwSetWindowTitle(window, "2.5D Pinball | Press Enter to start");
                 }
+                audio.updateMusic(showingIntro || showingLevelTransition || simulation.shopOpen());
 
                 glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
                 applyViewport(window);

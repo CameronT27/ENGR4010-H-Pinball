@@ -1,71 +1,118 @@
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.HashMap;
+import java.util.Map;
 
-import javax.sound.sampled.AudioFormat;
+import javax.sound.sampled.AudioInputStream;
 import javax.sound.sampled.AudioSystem;
-import javax.sound.sampled.DataLine;
+import javax.sound.sampled.Clip;
 import javax.sound.sampled.LineUnavailableException;
-import javax.sound.sampled.SourceDataLine;
+import javax.sound.sampled.UnsupportedAudioFileException;
 
 public final class AudioFeedback implements AutoCloseable {
-    private static final float SAMPLE_RATE = 44100.0f;
-    private static final AudioFormat FORMAT = new AudioFormat(SAMPLE_RATE, 16, 1, true, false);
+    private final Map<String, Clip> effects = new HashMap<>();
+    private final Clip menuMusic;
+    private final Clip gameplayMusic;
+    private Clip currentMusic;
 
-    private final ExecutorService sounds = Executors.newSingleThreadExecutor(runnable -> {
-        Thread thread = new Thread(runnable, "pinball-audio");
-        thread.setDaemon(true);
-        return thread;
-    });
-    private final AtomicBoolean unavailableWarningShown = new AtomicBoolean();
+    public AudioFeedback() {
+        effects.put("click", loadClip("assets/sounds/click.wav"));
+        effects.put("bounce", loadClip("assets/sounds/bounce.wav"));
+        effects.put("purchase", loadClip("assets/sounds/Purchase.wav"));
+        effects.put("error", loadClip("assets/sounds/Error.wav"));
+        menuMusic = loadClip("assets/music/music.wav");
+        gameplayMusic = loadClip("assets/music/fight.wav");
+    }
 
     public void update(GameSimulation simulation, InputState input) {
         if (input.leftFlipperPressedThisFrame() || input.rightFlipperPressedThisFrame()) {
-            playTone(220.0, 0.06, 0.20);
+            playEffect("click");
         }
         if (simulation.consumeLaunchEvent()) {
-            playTone(330.0, 0.16, 0.28);
+            playEffect("click");
         }
-        if (simulation.consumeBumperEvent()) {
-            playTone(660.0, 0.10, 0.30);
-        }
-        if (simulation.consumeKickerEvent()) {
-            playTone(520.0, 0.08, 0.22);
+        boolean bumperHit = simulation.consumeBumperEvent();
+        boolean kickerHit = simulation.consumeKickerEvent();
+        if (bumperHit || kickerHit) {
+            playEffect("bounce");
         }
         if (simulation.consumeDrainEvent()) {
-            playTone(110.0, 0.24, 0.28);
+            playEffect("error");
+        }
+        if (simulation.consumeLevelUpEvent()) {
+            playEffect("purchase");
         }
     }
 
-    private void playTone(double frequency, double duration, double volume) {
-        sounds.submit(() -> {
-            int sampleCount = (int) (SAMPLE_RATE * duration);
-            byte[] samples = new byte[sampleCount * 2];
-            for (int index = 0; index < sampleCount; index++) {
-                double envelope = 1.0 - index / (double) sampleCount;
-                short sample = (short) (Math.sin(2.0 * Math.PI * frequency * index / SAMPLE_RATE)
-                        * Short.MAX_VALUE * volume * envelope);
-                samples[index * 2] = (byte) (sample & 0xff);
-                samples[index * 2 + 1] = (byte) (sample >> 8);
+    public void updateMusic(boolean menu) {
+        Clip nextMusic = menu ? menuMusic : gameplayMusic;
+        if (nextMusic == currentMusic) {
+            return;
+        }
+        if (currentMusic != null) {
+            currentMusic.stop();
+        }
+        currentMusic = nextMusic;
+        if (currentMusic != null) {
+            currentMusic.setFramePosition(0);
+            currentMusic.loop(Clip.LOOP_CONTINUOUSLY);
+        }
+    }
+
+    public void playPurchase() {
+        playEffect("purchase");
+    }
+
+    public void playError() {
+        playEffect("error");
+    }
+
+    public void playClick() {
+        playEffect("click");
+    }
+
+    private Clip loadClip(String resourcePath) {
+        try (InputStream resource = AudioFeedback.class.getClassLoader().getResourceAsStream(resourcePath)) {
+            if (resource == null) {
+                System.err.println("Audio resource not found: " + resourcePath);
+                return null;
             }
-            try {
-                DataLine.Info info = new DataLine.Info(SourceDataLine.class, FORMAT);
-                try (SourceDataLine line = (SourceDataLine) AudioSystem.getLine(info)) {
-                    line.open(FORMAT);
-                    line.start();
-                    line.write(samples, 0, samples.length);
-                    line.drain();
-                }
-            } catch (LineUnavailableException | IllegalArgumentException exception) {
-                if (unavailableWarningShown.compareAndSet(false, true)) {
-                    System.err.println("Audio feedback is unavailable: " + exception.getMessage());
-                }
+            try (AudioInputStream audioStream = AudioSystem.getAudioInputStream(resource)) {
+                Clip clip = AudioSystem.getClip();
+                clip.open(audioStream);
+                return clip;
             }
-        });
+        } catch (UnsupportedAudioFileException | IOException | LineUnavailableException | IllegalArgumentException exception) {
+            System.err.println("Unable to load audio resource " + resourcePath + ": " + exception.getMessage());
+            return null;
+        }
+    }
+
+    private void playEffect(String name) {
+        Clip clip = effects.get(name);
+        if (clip == null) {
+            return;
+        }
+        clip.stop();
+        clip.setFramePosition(0);
+        clip.start();
     }
 
     @Override
     public void close() {
-        sounds.shutdownNow();
+        if (currentMusic != null) {
+            currentMusic.stop();
+        }
+        for (Clip clip : effects.values()) {
+            if (clip != null) {
+                clip.close();
+            }
+        }
+        if (menuMusic != null) {
+            menuMusic.close();
+        }
+        if (gameplayMusic != null) {
+            gameplayMusic.close();
+        }
     }
 }
