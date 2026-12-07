@@ -6,7 +6,6 @@ package game;
  * A kick other than 1.0 marks the rail as a guide channel. Guide channels
  * preserve the bounce direction while applying a small speed gain.
  */
-
 public record Rail(Vec2 a, Vec2 b, float radius, float kick, boolean directedExit) {
     private static final float GUIDE_CHANNEL_ROLL_ACCELERATION = 55.0f;
 

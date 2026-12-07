@@ -150,7 +150,8 @@ Each package must be built on its target operating system because LWJGL includes
 - `Z`: nudge the table left
 - `X`: nudge the table right
 - `R`: reset the game and return the ball to the launcher
-- `M`: return to the main menu after game over
+- `M`: mute or unmute audio
+- `Enter`: return to the main menu after game over
 - `N`: development shortcut to qualify for the next level
 - `Escape`: close the game window
 

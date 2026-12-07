@@ -140,7 +140,7 @@ public final class Main {
             double previousTime = glfwGetTime();
             boolean resetWasPressed = false;
             boolean enterWasPressed = false;
-            boolean menuWasPressed = false;
+            boolean muteWasPressed = false;
             boolean devLevelWasPressed = false;
             boolean shopUpWasPressed = false;
             boolean shopDownWasPressed = false;
@@ -170,12 +170,19 @@ public final class Main {
                     simulation.reset();
                 }
                 resetWasPressed = resetPressed;
-                boolean menuPressed = isPressed(window, GLFW_KEY_M);
-                if (!showingIntro && simulation.gameOver() && menuPressed && !menuWasPressed) {
+                boolean enterPressed = isPressed(window, GLFW_KEY_ENTER);
+                boolean enterJustPressed = enterPressed && !enterWasPressed;
+                boolean mutePressed = isPressed(window, GLFW_KEY_M);
+                if (mutePressed && !muteWasPressed) {
+                    audio.toggleMute();
+                }
+                muteWasPressed = mutePressed;
+                boolean returnedToMenuThisFrame = false;
+                if (!showingIntro && simulation.gameOver() && enterJustPressed) {
                     simulation.reset();
                     showingIntro = true;
+                    returnedToMenuThisFrame = true;
                 }
-                menuWasPressed = menuPressed;
                 boolean devLevelPressed = isPressed(window, GLFW_KEY_N);
                 if (!showingIntro && !showingLevelTransition && devLevelPressed && !devLevelWasPressed) {
                     simulation.qualifyForNextLevel();
@@ -192,41 +199,65 @@ public final class Main {
                 if (!showingIntro && !showingLevelTransition && simulation.placementMode()) {
                     if (shopUpPressed && !placementUpWasPressed) {
                         simulation.movePlacementSelection(-1);
+                        audio.playClick();
                     }
                     if (shopDownPressed && !placementDownWasPressed) {
                         simulation.movePlacementSelection(1);
+                        audio.playClick();
                     }
                     if (shopBuyPressed && !placementPlaceWasPressed) {
-                        simulation.placeSelectedPart();
+                        if (simulation.placeSelectedPart()) {
+                            audio.playPurchase();
+                        } else {
+                            audio.playError();
+                        }
                     }
                     if (placementRemovePressed && !placementRemoveWasPressed) {
-                        simulation.removeSelectedPart();
+                        if (simulation.removeSelectedPart()) {
+                            audio.playClick();
+                        } else {
+                            audio.playError();
+                        }
                     }
                     if (placementPartLeftPressed && !placementPartLeftWasPressed) {
                         simulation.movePlacementPartType(-1);
+                        audio.playClick();
                     }
                     if (placementPartRightPressed && !placementPartRightWasPressed) {
                         simulation.movePlacementPartType(1);
+                        audio.playClick();
                     }
                     if (shopLeavePressed && !placementStartWasPressed) {
                         simulation.startPlacement();
+                        audio.playClick();
                     }
                 }
                 if (!showingIntro && simulation.shopOpen()) {
                     if (shopUpPressed && !shopUpWasPressed) {
                         simulation.moveShopSelection(-1);
+                        audio.playClick();
                     }
                     if (shopDownPressed && !shopDownWasPressed) {
                         simulation.moveShopSelection(1);
+                        audio.playClick();
                     }
                     if (shopBuyPressed && !shopBuyWasPressed) {
-                        simulation.buySelectedPerk();
+                        if (simulation.buySelectedPerk()) {
+                            audio.playPurchase();
+                        } else {
+                            audio.playError();
+                        }
                     }
                     if (shopRefreshPressed && !shopRefreshWasPressed) {
-                        simulation.refreshShop();
+                        if (simulation.refreshShop()) {
+                            audio.playPurchase();
+                        } else {
+                            audio.playError();
+                        }
                     }
                     if (shopLeavePressed && !shopLeaveWasPressed) {
                         simulation.leaveShop();
+                        audio.playClick();
                     }
                 }
                 shopUpWasPressed = shopUpPressed;
@@ -241,8 +272,7 @@ public final class Main {
                 placementStartWasPressed = shopLeavePressed;
                 placementPartLeftWasPressed = placementPartLeftPressed;
                 placementPartRightWasPressed = placementPartRightPressed;
-                boolean enterPressed = isPressed(window, GLFW_KEY_ENTER);
-                if (showingIntro && enterPressed && !enterWasPressed) {
+                if (showingIntro && enterJustPressed && !returnedToMenuThisFrame) {
                     showingIntro = false;
                     showingLevelTransition = true;
                     levelTransitionTime = LEVEL_TRANSITION_SECONDS;
@@ -254,28 +284,30 @@ public final class Main {
                 input.setNudgeLeft(isPressed(window, GLFW_KEY_Z));
                 input.setNudgeRight(isPressed(window, GLFW_KEY_X));
 
+                String muteStatus = audio.isMuted() ? " | MUTED" : "";
                 if (!showingIntro && simulation.shopOpen()) {
-                    glfwSetWindowTitle(window, "2.5D Pinball | SHOP | Coins: " + simulation.coins());
+                    glfwSetWindowTitle(window, "2.5D Pinball | SHOP | Coins: " + simulation.coins() + muteStatus);
                 } else if (!showingIntro && !showingLevelTransition && simulation.placementMode()) {
                     glfwSetWindowTitle(window, "2.5D Pinball | PLACE PARTS | Bumpers: "
-                            + simulation.bumperInventory() + " | Rails: " + simulation.railInventory());
+                            + simulation.bumperInventory() + " | Rails: " + simulation.railInventory() + muteStatus);
                 } else if (!showingIntro && !showingLevelTransition) {
                     simulation.update(deltaSeconds, input);
                     audio.update(simulation, input);
                     input.advanceFrame();
                     glfwSetWindowTitle(window, "2.5D Pinball | Score: " + simulation.score()
                             + " | Balls: " + simulation.ballsRemaining()
-                        + (simulation.gameOver() ? " | GAME OVER - press R to reset" : ""));
+                        + (simulation.gameOver() ? " | GAME OVER - press R to reset" : "") + muteStatus);
                 } else if (showingLevelTransition) {
                     levelTransitionTime -= Math.max(deltaSeconds, 0.0f);
                     if (levelTransitionTime <= 0.0f) {
                         showingLevelTransition = false;
                     }
                     glfwSetWindowTitle(window, "2.5D Pinball | Table " + simulation.table()
-                            + " | Level " + simulation.level());
+                            + " | Level " + simulation.level() + muteStatus);
                 } else {
-                    glfwSetWindowTitle(window, "2.5D Pinball | Press Enter to start");
+                    glfwSetWindowTitle(window, "2.5D Pinball | Press Enter to start" + muteStatus);
                 }
+                audio.updateMusic(showingIntro || showingLevelTransition || simulation.shopOpen());
 
                 glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
                 applyViewport(window);
@@ -432,7 +464,7 @@ public final class Main {
         color(0.12f, 0.25f, 0.29f, 1.0f);
         rect(panelLeft + panelWidth * 0.18f, panelBottom + panelHeight * 0.09f,
                 panelRight - panelWidth * 0.18f, panelBottom + panelHeight * 0.20f);
-        drawCenteredText("M RETURN TO MENU", centerX, panelBottom + panelHeight * 0.125f,
+        drawCenteredText("RETURN TO MENU", centerX, panelBottom + panelHeight * 0.125f,
                 2.6f, 0.95f, 0.75f, 0.20f, 1.0f);
         glEnable(GL_DEPTH_TEST);
     }
@@ -737,70 +769,56 @@ public final class Main {
         glEnd();
     }
 
-    // private static void drawBackboard() {
-    //     float left = GameSimulation.WALL_LEFT - 35.0f;
-    //     float right = GameSimulation.WALL_RIGHT + 35.0f;
-    //     float tableTop = GameSimulation.WALL_TOP;
-    //     float panelBottom = -8.0f;
-    //     float panelTop = 360.0f;
-    //     float panelTopLeft = left - 34.0f;
-    //     float panelTopRight = right + 34.0f;
-    //     float frontY = tableTop + 8.0f;
-    //     float backY = tableTop + 42.0f;
+    private static void drawBackboard() {
+        float left = GameSimulation.WALL_LEFT - 35.0f;
+        float right = GameSimulation.WALL_RIGHT + 35.0f;
+        float tableTop = GameSimulation.WALL_TOP;
+        float panelBottom = -8.0f;
+        float panelTop = 360.0f;
+        float panelTopLeft = left - 34.0f;
+        float panelTopRight = right + 34.0f;
+        float frontY = tableTop + 8.0f;
+        float backY = tableTop + 42.0f;
 
-    //     color(0.35f, 0.12f, 0.04f, 1.0f);
-    //     glBegin(GL_QUADS);
-    //     // Front face of the upright cabinet.
-    //     glVertex3f(left, frontY, panelBottom);
-    //     glVertex3f(right, frontY, panelBottom);
-    //     glVertex3f(panelTopRight, frontY, panelTop);
-    //     glVertex3f(panelTopLeft, frontY, panelTop);
-    //     // Cabinet thickness.
-    //     glVertex3f(left, backY, panelBottom);
-    //     glVertex3f(left, frontY, panelBottom);
-    //     glVertex3f(panelTopLeft, frontY, panelTop);
-    //     glVertex3f(panelTopLeft, backY, panelTop);
-    //     glVertex3f(right, frontY, panelBottom);
-    //     glVertex3f(right, backY, panelBottom);
-    //     glVertex3f(panelTopRight, backY, panelTop);
-    //     glVertex3f(panelTopRight, frontY, panelTop);
-    //     glVertex3f(left, backY, panelBottom);
-    //     glVertex3f(right, backY, panelBottom);
-    //     glVertex3f(panelTopRight, backY, panelTop);
-    //     glVertex3f(panelTopLeft, backY, panelTop);
-    //     // Top and bottom caps.
-    //     glVertex3f(panelTopLeft, frontY, panelTop);
-    //     glVertex3f(panelTopRight, frontY, panelTop);
-    //     glVertex3f(panelTopRight, backY, panelTop);
-    //     glVertex3f(panelTopLeft, backY, panelTop);
-    //     glVertex3f(left, frontY, panelBottom);
-    //     glVertex3f(left, backY, panelBottom);
-    //     glVertex3f(right, backY, panelBottom);
-    //     glVertex3f(right, frontY, panelBottom);
-    //     glEnd();
-
-    //     color(0.18f, 0.055f, 0.018f, 1.0f);
-    //     glBegin(GL_QUADS);
-    //     // Supports separate the upright backbox from the playfield plane.
-    //     glVertex3f(left + 28.0f, tableTop, -8.0f);
-    //     glVertex3f(left + 48.0f, tableTop, -8.0f);
-    //     glVertex3f(left + 48.0f, tableTop + 42.0f, -8.0f);
-    //     glVertex3f(left + 28.0f, tableTop + 42.0f, -8.0f);
-    //     glVertex3f(right - 48.0f, tableTop, -8.0f);
-    //     glVertex3f(right - 28.0f, tableTop, -8.0f);
-    //     glVertex3f(right - 28.0f, tableTop + 42.0f, -8.0f);
-    //     glVertex3f(right - 48.0f, tableTop + 42.0f, -8.0f);
-    //     glEnd();
-
-    //     color(0.10f, 0.34f, 0.38f, 1.0f);
-    //     glBegin(GL_QUADS);
-    //     // Display face inset into the front of the cabinet.
-    //     glVertex3f(left + 22.0f, frontY - 0.5f, panelBottom + 22.0f);
-    //     glVertex3f(right - 22.0f, frontY - 0.5f, panelBottom + 22.0f);
-    //     glVertex3f(panelTopRight - 22.0f, frontY - 0.5f, panelTop - 22.0f);
-    //     glVertex3f(panelTopLeft + 22.0f, frontY - 0.5f, panelTop - 22.0f);
-    //     glEnd();
-    // }
+        color(0.35f, 0.12f, 0.04f, 1.0f);
+        glBegin(GL_QUADS);
+        // Front face of the upright cabinet.
+        glVertex3f(left, frontY, panelBottom);
+        glVertex3f(right, frontY, panelBottom);
+        glVertex3f(panelTopRight, frontY, panelTop);
+        glVertex3f(panelTopLeft, frontY, panelTop);
+        // Cabinet thickness.
+        glVertex3f(left, backY, panelBottom);
+        glVertex3f(left, frontY, panelBottom);
+        glVertex3f(panelTopLeft, frontY, panelTop);
+        glVertex3f(panelTopLeft, backY, panelTop);
+        glVertex3f(right, frontY, panelBottom);
+        glVertex3f(right, backY, panelBottom);
+        glVertex3f(panelTopRight, backY, panelTop);
+        glVertex3f(panelTopRight, frontY, panelTop);
+        glVertex3f(left, backY, panelBottom);
+        glVertex3f(right, backY, panelBottom);
+        glVertex3f(panelTopRight, backY, panelTop);
+        glVertex3f(panelTopLeft, backY, panelTop);
+        // Top and bottom caps.
+        glVertex3f(panelTopLeft, frontY, panelTop);
+        glVertex3f(panelTopRight, frontY, panelTop);
+        glVertex3f(panelTopRight, backY, panelTop);
+        glVertex3f(panelTopLeft, backY, panelTop);
+        glVertex3f(left, frontY, panelBottom);
+        glVertex3f(left, backY, panelBottom);
+        glVertex3f(right, backY, panelBottom);
+        glVertex3f(right, frontY, panelBottom);
+        glEnd();
+        color(0.10f, 0.34f, 0.38f, 1.0f);
+        glBegin(GL_QUADS);
+        // Display face inset into the front of the cabinet.
+        glVertex3f(left + 22.0f, frontY - 0.5f, panelBottom + 22.0f);
+        glVertex3f(right - 22.0f, frontY - 0.5f, panelBottom + 22.0f);
+        glVertex3f(panelTopRight - 22.0f, frontY - 0.5f, panelTop - 22.0f);
+        glVertex3f(panelTopLeft + 22.0f, frontY - 0.5f, panelTop - 22.0f);
+        glEnd();
+    }
 
     private static void drawIntroScreen(GameSimulation simulation) {
         glDisable(GL_DEPTH_TEST);
@@ -810,12 +828,53 @@ public final class Main {
         glMatrixMode(GL_MODELVIEW);
         glLoadIdentity();
 
+        float time = (float) glfwGetTime();
         verticalGradient(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT,
-                0.01f, 0.06f, 0.08f, 0.04f, 0.24f, 0.28f);
-        color(0.35f, 0.09f, 0.05f, 1.0f);
-        rect(26.0f, 26.0f, WINDOW_WIDTH - 26.0f, WINDOW_HEIGHT - 26.0f);
-        color(0.01f, 0.05f, 0.07f, 1.0f);
-        rect(40.0f, 40.0f, WINDOW_WIDTH - 40.0f, WINDOW_HEIGHT - 40.0f);
+                0.03f, 0.02f, 0.08f, 0.10f, 0.05f, 0.18f);
+
+        color(0.42f, 0.42f, 0.48f, 1.0f);
+        rect(0.0f, 0.0f, 28.0f, WINDOW_HEIGHT);
+        rect(WINDOW_WIDTH - 28.0f, 0.0f, WINDOW_WIDTH, WINDOW_HEIGHT);
+        color(0.82f, 0.82f, 0.87f, 1.0f);
+        rect(6.0f, 0.0f, 12.0f, WINDOW_HEIGHT);
+        rect(WINDOW_WIDTH - 12.0f, 0.0f, WINDOW_WIDTH - 6.0f, WINDOW_HEIGHT);
+
+        color(0.025f, 0.018f, 0.045f, 1.0f);
+        rect(48.0f, 70.0f, WINDOW_WIDTH - 48.0f, 1070.0f);
+        verticalGradient(58.0f, 80.0f, WINDOW_WIDTH - 58.0f, 1060.0f,
+                0.045f, 0.025f, 0.09f, 0.13f, 0.07f, 0.20f);
+        color(0.66f, 0.66f, 0.72f, 1.0f);
+        rect(58.0f, 80.0f, WINDOW_WIDTH - 58.0f, 86.0f);
+        rect(58.0f, 1054.0f, WINDOW_WIDTH - 58.0f, 1060.0f);
+
+        color(0.035f, 0.025f, 0.06f, 1.0f);
+        rect(60.0f, 1090.0f, WINDOW_WIDTH - 60.0f, 1170.0f);
+        color(0.60f, 0.60f, 0.66f, 1.0f);
+        rect(60.0f, 1084.0f, WINDOW_WIDTH - 60.0f, 1091.0f);
+        rect(60.0f, 1170.0f, WINDOW_WIDTH - 60.0f, 1177.0f);
+        int bulbPhase = (int) (time * 6.0f);
+        for (int index = 0; index < 14; index++) {
+            float bulbX = 88.0f + index * (544.0f / 13.0f);
+            if ((index + bulbPhase) % 3 == 0) {
+                color(1.0f, 0.78f, 0.25f, 1.0f);
+            } else {
+                color(0.28f, 0.20f, 0.10f, 1.0f);
+            }
+            circle(bulbX, 1130.0f, 8.0f);
+        }
+
+        float[][] screws = {
+                {76.0f, 1028.0f}, {WINDOW_WIDTH - 76.0f, 1028.0f},
+                {76.0f, 102.0f}, {WINDOW_WIDTH - 76.0f, 102.0f}
+        };
+        for (float[] screw : screws) {
+            color(0.22f, 0.22f, 0.26f, 1.0f);
+            circle(screw[0], screw[1], 8.0f);
+            color(0.72f, 0.72f, 0.77f, 1.0f);
+            circle(screw[0], screw[1], 5.0f);
+            color(0.24f, 0.24f, 0.28f, 1.0f);
+            rect(screw[0] - 3.0f, screw[1] - 1.0f, screw[0] + 3.0f, screw[1] + 1.0f);
+        }
 
         drawCenteredText("PINBALL", WINDOW_WIDTH / 2.0f, 980.0f, 10.0f, 1.0f, 0.33f, 0.45f, 1.0f);
         drawCenteredText("CURRENT HIGH SCORE: " + simulation.highScore(),
@@ -828,20 +887,57 @@ public final class Main {
         drawCenteredText("COLOSSIANS 3:23", WINDOW_WIDTH / 2.0f, 620.0f, 3.0f, 0.30f, 0.95f, 0.90f, 1.0f);
 
         drawCenteredText("PRESS ENTER TO START", WINDOW_WIDTH / 2.0f, 545.0f, 4.0f, 1.0f, 0.33f, 0.45f, 1.0f);
-        color(0.22f, 0.04f, 0.06f, 1.0f);
-        rect(185.0f, 171.0f, 535.0f, 467.0f);
-        drawCenteredText("CONTROLS", WINDOW_WIDTH / 2.0f, 415.0f, 4.0f, 0.95f, 0.95f, 0.95f, 1.0f);
-        drawCenteredText("A OR LEFT ARROW  LEFT FLIPPER", WINDOW_WIDTH / 2.0f, 375.0f,
+        float buttonPulse = 0.5f + 0.5f * (float) Math.sin(time * 4.0f);
+        color(0.16f, 0.16f, 0.19f, 1.0f);
+        circle(WINDOW_WIDTH / 2.0f, 495.0f, 45.0f);
+        color(0.72f, 0.72f, 0.77f, 1.0f);
+        circle(WINDOW_WIDTH / 2.0f, 495.0f, 39.0f);
+        color(0.65f + 0.15f * buttonPulse, 0.08f, 0.08f, 1.0f);
+        circle(WINDOW_WIDTH / 2.0f, 495.0f, 31.0f);
+        color(1.0f, 1.0f, 1.0f, 1.0f);
+        glBegin(GL_TRIANGLES);
+        glVertex2f(WINDOW_WIDTH / 2.0f - 8.0f, 481.0f);
+        glVertex2f(WINDOW_WIDTH / 2.0f - 8.0f, 509.0f);
+        glVertex2f(WINDOW_WIDTH / 2.0f + 16.0f, 495.0f);
+        glEnd();
+
+        boolean arrowOn = ((int) (time * 2.0f)) % 2 == 0;
+        float slotGlow = 0.75f + 0.25f * (float) Math.sin(time * 3.0f);
+        for (float slotX : new float[]{110.0f, WINDOW_WIDTH - 110.0f}) {
+            color(0.12f, 0.12f, 0.15f, 1.0f);
+            rect(slotX - 30.0f, 455.0f, slotX + 30.0f, 515.0f);
+            color(slotGlow, slotGlow * 0.70f, 0.22f * slotGlow, 1.0f);
+            rect(slotX - 24.0f, 461.0f, slotX + 24.0f, 509.0f);
+            color(0.02f, 0.02f, 0.025f, 1.0f);
+            rect(slotX - 3.0f, 469.0f, slotX + 3.0f, 501.0f);
+            color(arrowOn ? 1.0f : 0.35f, arrowOn ? 0.30f : 0.12f, 0.10f, 1.0f);
+            glBegin(GL_TRIANGLES);
+            glVertex2f(slotX - 10.0f, 538.0f);
+            glVertex2f(slotX + 10.0f, 538.0f);
+            glVertex2f(slotX, 526.0f);
+            glEnd();
+        }
+        color(0.12f, 0.12f, 0.15f, 1.0f);
+        rect(324.0f, 438.0f, 396.0f, 454.0f);
+        verticalGradient(332.0f, 442.0f, 388.0f, 450.0f,
+                0.35f, 0.35f, 0.39f, 0.68f, 0.68f, 0.72f);
+
+        color(0.025f, 0.018f, 0.04f, 1.0f);
+        rect(150.0f, 155.0f, WINDOW_WIDTH - 150.0f, 430.0f);
+        color(0.22f, 0.13f, 0.26f, 1.0f);
+        rect(158.0f, 163.0f, WINDOW_WIDTH - 158.0f, 422.0f);
+        drawCenteredText("CONTROLS", WINDOW_WIDTH / 2.0f, 385.0f, 4.0f, 0.95f, 0.95f, 0.95f, 1.0f);
+        drawCenteredText("A OR LEFT ARROW  LEFT FLIPPER", WINDOW_WIDTH / 2.0f, 345.0f,
                 1.8f, 0.85f, 0.90f, 0.92f, 1.0f);
-        drawCenteredText("D OR RIGHT ARROW  RIGHT FLIPPER", WINDOW_WIDTH / 2.0f, 345.0f,
+        drawCenteredText("D OR RIGHT ARROW  RIGHT FLIPPER", WINDOW_WIDTH / 2.0f, 315.0f,
                 1.8f, 0.85f, 0.90f, 0.92f, 1.0f);
-        drawCenteredText("SPACE  LAUNCH", WINDOW_WIDTH / 2.0f, 315.0f,
+        drawCenteredText("SPACE  LAUNCH", WINDOW_WIDTH / 2.0f, 285.0f,
                 2.0f, 0.85f, 0.90f, 0.92f, 1.0f);
-        drawCenteredText("Z  NUDGE LEFT      X  NUDGE RIGHT", WINDOW_WIDTH / 2.0f, 275.0f,
+        drawCenteredText("Z  NUDGE LEFT      X  NUDGE RIGHT", WINDOW_WIDTH / 2.0f, 245.0f,
                 1.8f, 0.85f, 0.90f, 0.92f, 1.0f);
-        drawCenteredText("R  RESET GAME", WINDOW_WIDTH / 2.0f, 235.0f,
+        drawCenteredText("R  RESET GAME", WINDOW_WIDTH / 2.0f, 205.0f,
                 1.8f, 0.85f, 0.90f, 0.92f, 1.0f);
-        drawCenteredText("M  RETURN TO MENU      ESC  QUIT", WINDOW_WIDTH / 2.0f, 195.0f,
+        drawCenteredText("M  MUTE AUDIO      ESC  QUIT", WINDOW_WIDTH / 2.0f, 165.0f,
                 1.8f, 0.85f, 0.90f, 0.92f, 1.0f);
         glEnable(GL_DEPTH_TEST);
     }
