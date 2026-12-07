@@ -14,6 +14,7 @@ public final class AudioFeedback implements AutoCloseable {
     private final Clip menuMusic;
     private final Clip gameplayMusic;
     private Clip currentMusic;
+    private boolean muted;
 
     public AudioFeedback() {
         effects.put("click", loadClip("assets/sounds/click.wav"));
@@ -46,17 +47,37 @@ public final class AudioFeedback implements AutoCloseable {
 
     public void updateMusic(boolean menu) {
         Clip nextMusic = menu ? menuMusic : gameplayMusic;
-        if (nextMusic == currentMusic) {
-            return;
+        if (nextMusic != currentMusic) {
+            if (currentMusic != null) {
+                currentMusic.stop();
+            }
+            currentMusic = nextMusic;
         }
-        if (currentMusic != null) {
-            currentMusic.stop();
-        }
-        currentMusic = nextMusic;
-        if (currentMusic != null) {
+        if (!muted && currentMusic != null && !currentMusic.isRunning()) {
             currentMusic.setFramePosition(0);
             currentMusic.loop(Clip.LOOP_CONTINUOUSLY);
         }
+    }
+
+    public void toggleMute() {
+        muted = !muted;
+        if (muted) {
+            if (currentMusic != null) {
+                currentMusic.stop();
+            }
+            for (Clip clip : effects.values()) {
+                if (clip != null) {
+                    clip.stop();
+                }
+            }
+        } else if (currentMusic != null) {
+            currentMusic.setFramePosition(0);
+            currentMusic.loop(Clip.LOOP_CONTINUOUSLY);
+        }
+    }
+
+    public boolean isMuted() {
+        return muted;
     }
 
     public void playPurchase() {
@@ -89,6 +110,9 @@ public final class AudioFeedback implements AutoCloseable {
     }
 
     private void playEffect(String name) {
+        if (muted) {
+            return;
+        }
         Clip clip = effects.get(name);
         if (clip == null) {
             return;

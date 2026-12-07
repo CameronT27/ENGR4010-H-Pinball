@@ -132,7 +132,7 @@ public final class Main {
             double previousTime = glfwGetTime();
             boolean resetWasPressed = false;
             boolean enterWasPressed = false;
-            boolean menuWasPressed = false;
+            boolean muteWasPressed = false;
             boolean devLevelWasPressed = false;
             boolean shopUpWasPressed = false;
             boolean shopDownWasPressed = false;
@@ -162,12 +162,19 @@ public final class Main {
                     simulation.reset();
                 }
                 resetWasPressed = resetPressed;
-                boolean menuPressed = isPressed(window, GLFW_KEY_M);
-                if (!showingIntro && simulation.gameOver() && menuPressed && !menuWasPressed) {
+                boolean enterPressed = isPressed(window, GLFW_KEY_ENTER);
+                boolean enterJustPressed = enterPressed && !enterWasPressed;
+                boolean mutePressed = isPressed(window, GLFW_KEY_M);
+                if (mutePressed && !muteWasPressed) {
+                    audio.toggleMute();
+                }
+                muteWasPressed = mutePressed;
+                boolean returnedToMenuThisFrame = false;
+                if (!showingIntro && simulation.gameOver() && enterJustPressed) {
                     simulation.reset();
                     showingIntro = true;
+                    returnedToMenuThisFrame = true;
                 }
-                menuWasPressed = menuPressed;
                 boolean devLevelPressed = isPressed(window, GLFW_KEY_N);
                 if (!showingIntro && !showingLevelTransition && devLevelPressed && !devLevelWasPressed) {
                     simulation.qualifyForNextLevel();
@@ -257,8 +264,7 @@ public final class Main {
                 placementStartWasPressed = shopLeavePressed;
                 placementPartLeftWasPressed = placementPartLeftPressed;
                 placementPartRightWasPressed = placementPartRightPressed;
-                boolean enterPressed = isPressed(window, GLFW_KEY_ENTER);
-                if (showingIntro && enterPressed && !enterWasPressed) {
+                if (showingIntro && enterJustPressed && !returnedToMenuThisFrame) {
                     showingIntro = false;
                     showingLevelTransition = true;
                     levelTransitionTime = LEVEL_TRANSITION_SECONDS;
@@ -270,27 +276,28 @@ public final class Main {
                 input.setNudgeLeft(isPressed(window, GLFW_KEY_Z));
                 input.setNudgeRight(isPressed(window, GLFW_KEY_X));
 
+                String muteStatus = audio.isMuted() ? " | MUTED" : "";
                 if (!showingIntro && simulation.shopOpen()) {
-                    glfwSetWindowTitle(window, "2.5D Pinball | SHOP | Coins: " + simulation.coins());
+                    glfwSetWindowTitle(window, "2.5D Pinball | SHOP | Coins: " + simulation.coins() + muteStatus);
                 } else if (!showingIntro && !showingLevelTransition && simulation.placementMode()) {
                     glfwSetWindowTitle(window, "2.5D Pinball | PLACE PARTS | Bumpers: "
-                            + simulation.bumperInventory() + " | Rails: " + simulation.railInventory());
+                            + simulation.bumperInventory() + " | Rails: " + simulation.railInventory() + muteStatus);
                 } else if (!showingIntro && !showingLevelTransition) {
                     simulation.update(deltaSeconds, input);
                     audio.update(simulation, input);
                     input.advanceFrame();
                     glfwSetWindowTitle(window, "2.5D Pinball | Score: " + simulation.score()
                             + " | Balls: " + simulation.ballsRemaining()
-                        + (simulation.gameOver() ? " | GAME OVER - press R to reset" : ""));
+                        + (simulation.gameOver() ? " | GAME OVER - press R to reset" : "") + muteStatus);
                 } else if (showingLevelTransition) {
                     levelTransitionTime -= Math.max(deltaSeconds, 0.0f);
                     if (levelTransitionTime <= 0.0f) {
                         showingLevelTransition = false;
                     }
                     glfwSetWindowTitle(window, "2.5D Pinball | Table " + simulation.table()
-                            + " | Level " + simulation.level());
+                            + " | Level " + simulation.level() + muteStatus);
                 } else {
-                    glfwSetWindowTitle(window, "2.5D Pinball | Press Enter to start");
+                    glfwSetWindowTitle(window, "2.5D Pinball | Press Enter to start" + muteStatus);
                 }
                 audio.updateMusic(showingIntro || showingLevelTransition || simulation.shopOpen());
 
@@ -449,7 +456,7 @@ public final class Main {
         color(0.12f, 0.25f, 0.29f, 1.0f);
         rect(panelLeft + panelWidth * 0.18f, panelBottom + panelHeight * 0.09f,
                 panelRight - panelWidth * 0.18f, panelBottom + panelHeight * 0.20f);
-        drawCenteredText("M RETURN TO MENU", centerX, panelBottom + panelHeight * 0.125f,
+        drawCenteredText("RETURN TO MENU", centerX, panelBottom + panelHeight * 0.125f,
                 2.6f, 0.95f, 0.75f, 0.20f, 1.0f);
         glEnable(GL_DEPTH_TEST);
     }
@@ -858,7 +865,7 @@ public final class Main {
                 1.8f, 0.85f, 0.90f, 0.92f, 1.0f);
         drawCenteredText("R  RESET GAME", WINDOW_WIDTH / 2.0f, 235.0f,
                 1.8f, 0.85f, 0.90f, 0.92f, 1.0f);
-        drawCenteredText("M  RETURN TO MENU      ESC  QUIT", WINDOW_WIDTH / 2.0f, 195.0f,
+        drawCenteredText("M  MUTE AUDIO      ESC  QUIT", WINDOW_WIDTH / 2.0f, 195.0f,
                 1.8f, 0.85f, 0.90f, 0.92f, 1.0f);
         glEnable(GL_DEPTH_TEST);
     }
