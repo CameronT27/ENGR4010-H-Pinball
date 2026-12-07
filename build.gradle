@@ -80,6 +80,28 @@ tasks.named('run', JavaExec).configure {
     }
 }
 
+// ---- Online play -----------------------------------------------------------
+// Dedicated server (no window, no OpenGL):
+//   ./gradlew runServer
+//   ./gradlew runServer --args="--port 7777 --min-players 2"
+tasks.register('runServer', JavaExec) {
+    group = 'application'
+    description = 'Runs the headless online pinball server.'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'network.server.ServerMain'
+    standardInput = System.in
+}
+
+// Console client for testing lobbies until the in-game lobby screen is built:
+//   ./gradlew runTestClient --args="--name ALICE"
+//   ./gradlew runTestClient --args="--name BOB --join ABCD"
+tasks.register('runTestClient', JavaExec) {
+    group = 'application'
+    description = 'Runs a console client that joins a lobby (testing only).'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'network.client.LobbyTestClient'
+}
+
 tasks.register('packageApp', Exec) {
     dependsOn tasks.named('installDist')
 
