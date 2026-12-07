@@ -834,12 +834,53 @@ public final class Main {
         glMatrixMode(GL_MODELVIEW);
         glLoadIdentity();
 
+        float time = (float) glfwGetTime();
         verticalGradient(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT,
-                0.01f, 0.06f, 0.08f, 0.04f, 0.24f, 0.28f);
-        color(0.35f, 0.09f, 0.05f, 1.0f);
-        rect(26.0f, 26.0f, WINDOW_WIDTH - 26.0f, WINDOW_HEIGHT - 26.0f);
-        color(0.01f, 0.05f, 0.07f, 1.0f);
-        rect(40.0f, 40.0f, WINDOW_WIDTH - 40.0f, WINDOW_HEIGHT - 40.0f);
+                0.03f, 0.02f, 0.08f, 0.10f, 0.05f, 0.18f);
+
+        color(0.42f, 0.42f, 0.48f, 1.0f);
+        rect(0.0f, 0.0f, 28.0f, WINDOW_HEIGHT);
+        rect(WINDOW_WIDTH - 28.0f, 0.0f, WINDOW_WIDTH, WINDOW_HEIGHT);
+        color(0.82f, 0.82f, 0.87f, 1.0f);
+        rect(6.0f, 0.0f, 12.0f, WINDOW_HEIGHT);
+        rect(WINDOW_WIDTH - 12.0f, 0.0f, WINDOW_WIDTH - 6.0f, WINDOW_HEIGHT);
+
+        color(0.025f, 0.018f, 0.045f, 1.0f);
+        rect(48.0f, 70.0f, WINDOW_WIDTH - 48.0f, 1070.0f);
+        verticalGradient(58.0f, 80.0f, WINDOW_WIDTH - 58.0f, 1060.0f,
+                0.045f, 0.025f, 0.09f, 0.13f, 0.07f, 0.20f);
+        color(0.66f, 0.66f, 0.72f, 1.0f);
+        rect(58.0f, 80.0f, WINDOW_WIDTH - 58.0f, 86.0f);
+        rect(58.0f, 1054.0f, WINDOW_WIDTH - 58.0f, 1060.0f);
+
+        color(0.035f, 0.025f, 0.06f, 1.0f);
+        rect(60.0f, 1090.0f, WINDOW_WIDTH - 60.0f, 1170.0f);
+        color(0.60f, 0.60f, 0.66f, 1.0f);
+        rect(60.0f, 1084.0f, WINDOW_WIDTH - 60.0f, 1091.0f);
+        rect(60.0f, 1170.0f, WINDOW_WIDTH - 60.0f, 1177.0f);
+        int bulbPhase = (int) (time * 6.0f);
+        for (int index = 0; index < 14; index++) {
+            float bulbX = 88.0f + index * (544.0f / 13.0f);
+            if ((index + bulbPhase) % 3 == 0) {
+                color(1.0f, 0.78f, 0.25f, 1.0f);
+            } else {
+                color(0.28f, 0.20f, 0.10f, 1.0f);
+            }
+            circle(bulbX, 1130.0f, 8.0f);
+        }
+
+        float[][] screws = {
+                {76.0f, 1028.0f}, {WINDOW_WIDTH - 76.0f, 1028.0f},
+                {76.0f, 102.0f}, {WINDOW_WIDTH - 76.0f, 102.0f}
+        };
+        for (float[] screw : screws) {
+            color(0.22f, 0.22f, 0.26f, 1.0f);
+            circle(screw[0], screw[1], 8.0f);
+            color(0.72f, 0.72f, 0.77f, 1.0f);
+            circle(screw[0], screw[1], 5.0f);
+            color(0.24f, 0.24f, 0.28f, 1.0f);
+            rect(screw[0] - 3.0f, screw[1] - 1.0f, screw[0] + 3.0f, screw[1] + 1.0f);
+        }
 
         drawCenteredText("PINBALL", WINDOW_WIDTH / 2.0f, 980.0f, 10.0f, 1.0f, 0.33f, 0.45f, 1.0f);
         drawCenteredText("CURRENT HIGH SCORE: " + simulation.highScore(),
@@ -852,20 +893,57 @@ public final class Main {
         drawCenteredText("COLOSSIANS 3:23", WINDOW_WIDTH / 2.0f, 620.0f, 3.0f, 0.30f, 0.95f, 0.90f, 1.0f);
 
         drawCenteredText("PRESS ENTER TO START", WINDOW_WIDTH / 2.0f, 545.0f, 4.0f, 1.0f, 0.33f, 0.45f, 1.0f);
-        color(0.22f, 0.04f, 0.06f, 1.0f);
-        rect(185.0f, 171.0f, 535.0f, 467.0f);
-        drawCenteredText("CONTROLS", WINDOW_WIDTH / 2.0f, 415.0f, 4.0f, 0.95f, 0.95f, 0.95f, 1.0f);
-        drawCenteredText("A OR LEFT ARROW  LEFT FLIPPER", WINDOW_WIDTH / 2.0f, 375.0f,
+        float buttonPulse = 0.5f + 0.5f * (float) Math.sin(time * 4.0f);
+        color(0.16f, 0.16f, 0.19f, 1.0f);
+        circle(WINDOW_WIDTH / 2.0f, 495.0f, 45.0f);
+        color(0.72f, 0.72f, 0.77f, 1.0f);
+        circle(WINDOW_WIDTH / 2.0f, 495.0f, 39.0f);
+        color(0.65f + 0.15f * buttonPulse, 0.08f, 0.08f, 1.0f);
+        circle(WINDOW_WIDTH / 2.0f, 495.0f, 31.0f);
+        color(1.0f, 1.0f, 1.0f, 1.0f);
+        glBegin(GL_TRIANGLES);
+        glVertex2f(WINDOW_WIDTH / 2.0f - 8.0f, 481.0f);
+        glVertex2f(WINDOW_WIDTH / 2.0f - 8.0f, 509.0f);
+        glVertex2f(WINDOW_WIDTH / 2.0f + 16.0f, 495.0f);
+        glEnd();
+
+        boolean arrowOn = ((int) (time * 2.0f)) % 2 == 0;
+        float slotGlow = 0.75f + 0.25f * (float) Math.sin(time * 3.0f);
+        for (float slotX : new float[]{110.0f, WINDOW_WIDTH - 110.0f}) {
+            color(0.12f, 0.12f, 0.15f, 1.0f);
+            rect(slotX - 30.0f, 455.0f, slotX + 30.0f, 515.0f);
+            color(slotGlow, slotGlow * 0.70f, 0.22f * slotGlow, 1.0f);
+            rect(slotX - 24.0f, 461.0f, slotX + 24.0f, 509.0f);
+            color(0.02f, 0.02f, 0.025f, 1.0f);
+            rect(slotX - 3.0f, 469.0f, slotX + 3.0f, 501.0f);
+            color(arrowOn ? 1.0f : 0.35f, arrowOn ? 0.30f : 0.12f, 0.10f, 1.0f);
+            glBegin(GL_TRIANGLES);
+            glVertex2f(slotX - 10.0f, 538.0f);
+            glVertex2f(slotX + 10.0f, 538.0f);
+            glVertex2f(slotX, 526.0f);
+            glEnd();
+        }
+        color(0.12f, 0.12f, 0.15f, 1.0f);
+        rect(324.0f, 438.0f, 396.0f, 454.0f);
+        verticalGradient(332.0f, 442.0f, 388.0f, 450.0f,
+                0.35f, 0.35f, 0.39f, 0.68f, 0.68f, 0.72f);
+
+        color(0.025f, 0.018f, 0.04f, 1.0f);
+        rect(150.0f, 155.0f, WINDOW_WIDTH - 150.0f, 430.0f);
+        color(0.22f, 0.13f, 0.26f, 1.0f);
+        rect(158.0f, 163.0f, WINDOW_WIDTH - 158.0f, 422.0f);
+        drawCenteredText("CONTROLS", WINDOW_WIDTH / 2.0f, 385.0f, 4.0f, 0.95f, 0.95f, 0.95f, 1.0f);
+        drawCenteredText("A OR LEFT ARROW  LEFT FLIPPER", WINDOW_WIDTH / 2.0f, 345.0f,
                 1.8f, 0.85f, 0.90f, 0.92f, 1.0f);
-        drawCenteredText("D OR RIGHT ARROW  RIGHT FLIPPER", WINDOW_WIDTH / 2.0f, 345.0f,
+        drawCenteredText("D OR RIGHT ARROW  RIGHT FLIPPER", WINDOW_WIDTH / 2.0f, 315.0f,
                 1.8f, 0.85f, 0.90f, 0.92f, 1.0f);
-        drawCenteredText("SPACE  LAUNCH", WINDOW_WIDTH / 2.0f, 315.0f,
+        drawCenteredText("SPACE  LAUNCH", WINDOW_WIDTH / 2.0f, 285.0f,
                 2.0f, 0.85f, 0.90f, 0.92f, 1.0f);
-        drawCenteredText("Z  NUDGE LEFT      X  NUDGE RIGHT", WINDOW_WIDTH / 2.0f, 275.0f,
+        drawCenteredText("Z  NUDGE LEFT      X  NUDGE RIGHT", WINDOW_WIDTH / 2.0f, 245.0f,
                 1.8f, 0.85f, 0.90f, 0.92f, 1.0f);
-        drawCenteredText("R  RESET GAME", WINDOW_WIDTH / 2.0f, 235.0f,
+        drawCenteredText("R  RESET GAME", WINDOW_WIDTH / 2.0f, 205.0f,
                 1.8f, 0.85f, 0.90f, 0.92f, 1.0f);
-        drawCenteredText("M  MUTE AUDIO      ESC  QUIT", WINDOW_WIDTH / 2.0f, 195.0f,
+        drawCenteredText("M  MUTE AUDIO      ESC  QUIT", WINDOW_WIDTH / 2.0f, 165.0f,
                 1.8f, 0.85f, 0.90f, 0.92f, 1.0f);
         glEnable(GL_DEPTH_TEST);
     }
